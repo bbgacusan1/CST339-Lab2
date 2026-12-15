@@ -49,13 +49,40 @@ class AlbumServiceTests {
                 List.of(new Album("Album A", 1), new Album("Album B", 2)), pageable, 347);
         when(albumRepository.findAll(pageable)).thenReturn(albums);
 
-        Page<AlbumDto> result = albumService.findAll(pageable);
+        Page<AlbumDto> result = albumService.findAll(null, pageable);
 
         assertThat(result.getContent()).extracting(AlbumDto::title).containsExactly("Album A", "Album B");
         assertThat(result.getTotalElements()).isEqualTo(347);
         assertThat(result.getSize()).isEqualTo(2);
         verify(albumRepository).findAll(pageable);
         verify(albumRepository, never()).findAll();
+    }
+
+    // A title must go to the filtered repository query (the database filters), trimmed,
+    // and the plain findAll(Pageable) must not be used and then filtered in Java.
+    @Test
+    void findAllWithTitleUsesFilteredQuery() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(albumRepository.findByTitleContainingIgnoreCase("greatest", pageable))
+                .thenReturn(new PageImpl<>(List.of(new Album("Greatest Hits", 1)), pageable, 1));
+
+        Page<AlbumDto> result = albumService.findAll("  greatest ", pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent()).extracting(AlbumDto::title).containsExactly("Greatest Hits");
+        verify(albumRepository, never()).findAll(any(Pageable.class));
+    }
+
+    // A blank title means "no filter", so ?title= pages the whole catalog instead of matching nothing.
+    @Test
+    void findAllWithBlankTitleUsesPlainPaging() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(albumRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 347));
+
+        albumService.findAll("   ", pageable);
+
+        verify(albumRepository).findAll(pageable);
+        verify(albumRepository, never()).findByTitleContainingIgnoreCase(any(), any());
     }
 
     @Test

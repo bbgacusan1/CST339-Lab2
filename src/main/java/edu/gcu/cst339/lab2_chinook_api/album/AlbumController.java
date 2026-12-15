@@ -3,6 +3,9 @@ package edu.gcu.cst339.lab2_chinook_api.album;
 import java.net.URI;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,14 +16,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -41,24 +43,28 @@ class AlbumController {
     }
 
     /**
-     * Returns one page of albums.
-     * Query parameters (all optional): page (0-based, default 0), size (default 20),
-     * sort (an Album field with optional direction, e.g. title or title,desc).
+     * Returns one page of albums, optionally filtered by title.
      *
+     * @param title optional case-insensitive title fragment; blank or missing means no filter
      * @param pageable page number, page size and sort, bound by Spring from the query string
-     * @return one page of albums plus paging metadata (totalElements, totalPages, number, size)
+     * @return one page of matching albums plus paging metadata; totalElements is the match count
      */
     @Operation(
         summary = "Get a page of albums",
-        description = "Paged album list. page is 0-based (default 0), size defaults to 20, "
-            + "sort must name an Album field: title, albumId or artistId, optionally with ,asc or ,desc "
-            + "(e.g. title,desc). In Swagger, replace the placeholder \"string\" in sort with a real field "
-            + "or use [] for database order. page=0&size=20&sort=title is a top 20.")
-    @ApiResponse(responseCode = "200", description = "One page of albums with totalElements and paging metadata")
+        description = "Paged album list with an optional title filter. title is a case-insensitive "
+            + "'contains' match (e.g. greatest); without it every album is paged. "
+            + "page is 0-based (default 0), size defaults to 20, sort must name an Album field: "
+            + "title, albumId or artistId, optionally with ,asc or ,desc (e.g. title,desc). "
+            + "In Swagger, replace the placeholder \"string\" in sort with a real field or use [] "
+            + "for database order. totalElements is the number of matching albums.")
+    @ApiResponse(responseCode = "200", description = "One page of albums with totalElements and paging metadata (an empty page if nothing matches)")
     @ApiResponse(responseCode = "401", description = "Authentication required")
     @GetMapping
-    Page<AlbumDto> getAll(@PageableDefault(size = 20) Pageable pageable) {
-        return albumService.findAll(pageable);
+    Page<AlbumDto> getAll(
+            @Parameter(description = "Optional case-insensitive title fragment, e.g. greatest")
+            @RequestParam(required = false) String title,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return albumService.findAll(title, pageable);
     }
 
     /**
