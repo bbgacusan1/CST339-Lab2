@@ -1,7 +1,7 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,11 +43,70 @@ class AlbumIntegrationTests {
                 .andExpect(jsonPath("$.artistId").value(1));
     }
 
+    // ---- Paging (Lab 6 Branch 1) ----
+
+    // No query string at all: @PageableDefault must supply page 0, size 20.
     @Test
-    void getAllReturnsAlbums() throws Exception {
+    void getAllReturnsFirstPageByDefault() throws Exception {
         mockMvc.perform(get("/api/albums"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(347)));
+                .andExpect(jsonPath("$.content.length()").value(20))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.first").value(true));
+    }
+
+    // totalElements comes from a COUNT query, so it is the whole catalog, not the page size.
+    @Test
+    void getAllReportsCatalogTotal() throws Exception {
+        int total = (int) albumRepository.count();
+
+        mockMvc.perform(get("/api/albums").param("page", "0").param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(total))
+                .andExpect(jsonPath("$.totalElements").value(not(20)));
+    }
+
+    // Sorted by albumId so the order is predictable: page 0 starts at 1, page 1 starts at 21.
+    @Test
+    void secondPageIsDifferentSlice() throws Exception {
+        int total = (int) albumRepository.count();
+
+        mockMvc.perform(get("/api/albums").param("page", "0").param("size", "20").param("sort", "albumId"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].albumId").value(1));
+
+        mockMvc.perform(get("/api/albums").param("page", "1").param("size", "20").param("sort", "albumId"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(1))
+                .andExpect(jsonPath("$.content[0].albumId").value(21))
+                .andExpect(jsonPath("$.totalElements").value(total));
+    }
+
+    // page=0 + size + sort = a top N. Punctuation sorts before letters.
+    @Test
+    void sortByTitleReturnsTop20() throws Exception {
+        mockMvc.perform(get("/api/albums").param("page", "0").param("size", "20").param("sort", "title"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(20))
+                .andExpect(jsonPath("$.content[0].title").value("...And Justice For All"))
+                .andExpect(jsonPath("$.sort.sorted").value(true));
+    }
+
+    @Test
+    void sortByTitleDescReversesOrder() throws Exception {
+        mockMvc.perform(get("/api/albums").param("sort", "title,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value(not("...And Justice For All")));
+    }
+
+    // Same endpoint, bigger page: a top 50 needs no new code.
+    @Test
+    void sizeParameterChangesPageSize() throws Exception {
+        mockMvc.perform(get("/api/albums").param("size", "50").param("sort", "title"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(50))
+                .andExpect(jsonPath("$.size").value(50));
     }
 
     @Test

@@ -74,6 +74,39 @@ Do not commit real passwords into the collection.
 
    An `artistId` that does not exist returns `409 Conflict`.
 
+### Paging the album list (Lab 6)
+
+`GET /api/albums` returns one page of albums, not the whole catalog. All parameters are optional.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `page` | `0` | Page number, starting at 0 |
+| `size` | `20` | Albums per page |
+| `sort` | none (database order) | `title`, `albumId` or `artistId`, optionally `,asc` or `,desc` |
+
+Examples:
+
+- `GET /api/albums`: first 20 albums
+- `GET /api/albums?page=1&size=20`: albums 21–40
+- `GET /api/albums?page=0&size=20&sort=title`: top 20 by title (`size=50` for a top 50)
+- `GET /api/albums?sort=title,desc`: reverse title order
+
+The response is a Spring Data page. `content` holds the albums; `totalElements` is the full album count (347 in this database), not the page size. `number` is the current page and `size` the page size; `totalPages`, `first` and `last` help with navigation.
+
+```json
+{
+  "content": [ { "albumId": 156, "title": "...And Justice For All", "artistId": 50 } ],
+  "number": 0,
+  "size": 1,
+  "totalElements": 347,
+  "totalPages": 347,
+  "first": true,
+  "last": false
+}
+```
+
+**Swagger note:** Swagger shows the paging parameters as one object with `"sort": ["string"]`. `string` is only a placeholder and causes a 500 error (`No property 'string' found for type 'Album'`). Replace it with `"title"`, `"title,desc"`, or use `"sort": []`.
+
 ## Environment variables
 
 | Variable | Required | Purpose |
