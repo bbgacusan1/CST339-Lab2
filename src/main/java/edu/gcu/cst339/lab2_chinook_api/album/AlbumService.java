@@ -1,9 +1,9 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
-import java.util.List;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +19,11 @@ class AlbumService {
     }
 
     @Transactional(readOnly = true)
-    List<AlbumDto> findAll() {
-        log.debug("Finding all albums");
-        return albumRepository.findAll().stream()
-            .map(AlbumDto::fromEntity)
-            .toList();
+    Page<AlbumDto> findAll(Pageable pageable) {
+        log.debug("Finding albums page {} size {} sort {}",
+            pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
+        return albumRepository.findAll(pageable)
+            .map(AlbumDto::fromEntity);
     }
 
     @Transactional(readOnly = true)

@@ -1,7 +1,6 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
 import java.net.URI;
-import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -39,16 +41,24 @@ class AlbumController {
     }
 
     /**
-     * Returns all albums.
+     * Returns one page of albums.
+     * Query parameters (all optional): page (0-based, default 0), size (default 20),
+     * sort (an Album field with optional direction, e.g. title or title,desc).
      *
-     * @return list of all albums
+     * @param pageable page number, page size and sort, bound by Spring from the query string
+     * @return one page of albums plus paging metadata (totalElements, totalPages, number, size)
      */
-    @Operation(summary = "Get all albums")
-    @ApiResponse(responseCode = "200", description = "List of all albums")
+    @Operation(
+        summary = "Get a page of albums",
+        description = "Paged album list. page is 0-based (default 0), size defaults to 20, "
+            + "sort must name an Album field: title, albumId or artistId, optionally with ,asc or ,desc "
+            + "(e.g. title,desc). In Swagger, replace the placeholder \"string\" in sort with a real field "
+            + "or use [] for database order. page=0&size=20&sort=title is a top 20.")
+    @ApiResponse(responseCode = "200", description = "One page of albums with totalElements and paging metadata")
     @ApiResponse(responseCode = "401", description = "Authentication required")
     @GetMapping
-    List<AlbumDto> getAll() {
-        return albumService.findAll();
+    Page<AlbumDto> getAll(@PageableDefault(size = 20) Pageable pageable) {
+        return albumService.findAll(pageable);
     }
 
     /**

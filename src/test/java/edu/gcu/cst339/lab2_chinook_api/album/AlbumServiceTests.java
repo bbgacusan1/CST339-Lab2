@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class AlbumServiceTests {
@@ -32,6 +38,24 @@ class AlbumServiceTests {
 
         assertThat(result.title()).isEqualTo("Test Album");
         assertThat(result.artistId()).isEqualTo(5);
+    }
+
+    // The service must pass the Pageable straight to the repository (PostgreSQL does the paging),
+    // never call findAll() with no arguments, and keep the totals when it maps to DTOs.
+    @Test
+    void findAllPagesInRepositoryAndMapsToDtos() {
+        Pageable pageable = PageRequest.of(0, 2, Sort.by("title"));
+        Page<Album> albums = new PageImpl<>(
+                List.of(new Album("Album A", 1), new Album("Album B", 2)), pageable, 347);
+        when(albumRepository.findAll(pageable)).thenReturn(albums);
+
+        Page<AlbumDto> result = albumService.findAll(pageable);
+
+        assertThat(result.getContent()).extracting(AlbumDto::title).containsExactly("Album A", "Album B");
+        assertThat(result.getTotalElements()).isEqualTo(347);
+        assertThat(result.getSize()).isEqualTo(2);
+        verify(albumRepository).findAll(pageable);
+        verify(albumRepository, never()).findAll();
     }
 
     @Test
