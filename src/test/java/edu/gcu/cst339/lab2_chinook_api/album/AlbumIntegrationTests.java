@@ -1,6 +1,10 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -107,6 +111,57 @@ class AlbumIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(50))
                 .andExpect(jsonPath("$.size").value(50));
+    }
+
+    // ---- Title filter (Lab 6 Branch 2) ----
+
+    // Every row matches, and the total is the match count, not the catalog.
+    @Test
+    void titleFilterReturnsOnlyMatches() throws Exception {
+        int total = (int) albumRepository.count();
+
+        mockMvc.perform(get("/api/albums").param("title", "greatest").param("page", "0").param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", everyItem(containsStringIgnoringCase("greatest"))))
+                .andExpect(jsonPath("$.totalElements", greaterThan(0)))
+                .andExpect(jsonPath("$.totalElements", lessThan(total)));
+    }
+
+    @Test
+    void titleFilterIsCaseInsensitive() throws Exception {
+        mockMvc.perform(get("/api/albums").param("title", "GREATEST"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", greaterThan(0)))
+                .andExpect(jsonPath("$.content[*].title", everyItem(containsStringIgnoringCase("greatest"))));
+    }
+
+    // No match is an empty page, not a 404.
+    @Test
+    void titleFilterWithNoMatchReturnsEmptyPage() throws Exception {
+        mockMvc.perform(get("/api/albums").param("title", "zzz-no-such-album"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.empty").value(true));
+    }
+
+    // A filter with many matches still pages instead of dumping them.
+    @Test
+    void titleFilterStillPages() throws Exception {
+        mockMvc.perform(get("/api/albums").param("title", "a").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(5))
+                .andExpect(jsonPath("$.totalElements", greaterThan(5)));
+    }
+
+    // ?title= (blank) is treated as no filter, so it pages the whole catalog.
+    @Test
+    void blankTitleReturnsFullCatalog() throws Exception {
+        int total = (int) albumRepository.count();
+
+        mockMvc.perform(get("/api/albums").param("title", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(total));
     }
 
     @Test

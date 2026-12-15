@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 class AlbumService {
@@ -19,11 +20,13 @@ class AlbumService {
     }
 
     @Transactional(readOnly = true)
-    Page<AlbumDto> findAll(Pageable pageable) {
-        log.debug("Finding albums page {} size {} sort {}",
-            pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
-        return albumRepository.findAll(pageable)
-            .map(AlbumDto::fromEntity);
+    Page<AlbumDto> findAll(String title, Pageable pageable) {
+        log.debug("Finding albums title='{}' page {} size {} sort {}",
+            title, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
+        Page<Album> albums = StringUtils.hasText(title)
+            ? albumRepository.findByTitleContainingIgnoreCase(title.trim(), pageable)
+            : albumRepository.findAll(pageable);
+        return albums.map(AlbumDto::fromEntity);
     }
 
     @Transactional(readOnly = true)
