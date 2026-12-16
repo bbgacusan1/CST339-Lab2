@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @SpringBootTest
 class AlbumRepositoryTests {
@@ -34,5 +35,18 @@ class AlbumRepositoryTests {
         assertThat(page.getTotalElements()).isGreaterThan(0).isLessThan(albumRepository.count());
         assertThat(page.getContent()).allSatisfy(album ->
                 assertThat(album.getTitle()).containsIgnoringCase("greatest"));
+    }
+
+    // The JPQL join, the count query and the Artist mapping all work against PostgreSQL.
+    @Test
+    void findSummariesJoinsArtistName() {
+        Page<AlbumSummary> page = albumRepository.findSummaries(PageRequest.of(0, 5, Sort.by("albumId")));
+
+        assertThat(page.getContent()).hasSize(5);
+        assertThat(page.getTotalElements()).isEqualTo(albumRepository.count());
+        AlbumSummary first = page.getContent().get(0);
+        assertThat(first.albumId()).isEqualTo(1);
+        assertThat(first.title()).isEqualTo("For Those About To Rock We Salute You");
+        assertThat(first.artistName()).isEqualTo("AC/DC");
     }
 }

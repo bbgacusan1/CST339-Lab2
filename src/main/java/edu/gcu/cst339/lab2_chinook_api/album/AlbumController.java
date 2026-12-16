@@ -5,6 +5,7 @@ import java.net.URI;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -65,6 +66,25 @@ class AlbumController {
             @RequestParam(required = false) String title,
             @PageableDefault(size = 20) Pageable pageable) {
         return albumService.findAll(title, pageable);
+    }
+
+        /**
+     * Returns one page of album summaries: album id, title and artist name from a join.
+     * This is a query message, not AlbumDto: it has artistName instead of artistId.
+     *
+     * @param pageable page number, page size and sort (title or albumId), bound by Spring from the query string
+     * @return one page of AlbumSummary records plus paging metadata
+     */
+    @Operation(
+        summary = "Get a page of album summaries",
+        description = "Read-only query that joins album to artist. Each row has albumId, title and artistName. "
+            + "Paged like GET /api/albums: page is 0-based (default 0), size defaults to 20, "
+            + "default sort is albumId; sort may name title or albumId (e.g. title,desc).")
+    @ApiResponse(responseCode = "200", description = "One page of album summaries with totalElements and paging metadata")
+    @ApiResponse(responseCode = "401", description = "Authentication required")
+    @GetMapping("/summaries")
+    Page<AlbumSummary> getSummaries(@PageableDefault(size = 20, sort = "albumId", direction = ASC) Pageable pageable) {
+        return albumService.findSummaries(pageable);
     }
 
     /**

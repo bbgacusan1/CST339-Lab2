@@ -85,6 +85,20 @@ class AlbumServiceTests {
         verify(albumRepository, never()).findByTitleContainingIgnoreCase(any(), any());
     }
 
+    // The service hands paging straight to the repository's join query and returns the records unchanged.
+    @Test
+    void findSummariesUsesJoinQueryWithPageable() {
+        Pageable pageable = PageRequest.of(0, 20, Sort.by("albumId"));
+        when(albumRepository.findSummaries(pageable))
+                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC")), pageable, 347));
+
+        Page<AlbumSummary> result = albumService.findSummaries(pageable);
+
+        assertThat(result.getContent().get(0).artistName()).isEqualTo("AC/DC");
+        assertThat(result.getTotalElements()).isEqualTo(347);
+        verify(albumRepository).findSummaries(pageable);
+    }
+
     @Test
     void findByIdThrowsWhenMissing() {
         when(albumRepository.findById(999)).thenReturn(Optional.empty());

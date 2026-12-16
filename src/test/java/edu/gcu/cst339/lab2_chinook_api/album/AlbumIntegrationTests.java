@@ -164,6 +164,47 @@ class AlbumIntegrationTests {
                 .andExpect(jsonPath("$.totalElements").value(total));
     }
 
+    // ---- Album summaries: join (Lab 6 Branch 3) ----
+
+    // The literal /summaries path wins over /{id}; otherwise this would be a 400 type mismatch.
+    @Test
+    void summariesReturnArtistNameFromJoin() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].albumId").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("For Those About To Rock We Salute You"))
+                .andExpect(jsonPath("$.content[0].artistName").value("AC/DC"))
+                .andExpect(jsonPath("$.content[0].artistId").doesNotExist());
+    }
+
+    // Paged from the start: 20 rows, total is the full album count.
+    @Test
+    void summariesArePaged() throws Exception {
+        int total = (int) albumRepository.count();
+
+        mockMvc.perform(get("/api/albums/summaries").param("page", "1").param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(20))
+                .andExpect(jsonPath("$.number").value(1))
+                .andExpect(jsonPath("$.totalElements").value(total));
+    }
+
+    // AlbumDto is unchanged: CRUD still carries artistId, never artistName.
+    @Test
+    void albumDtoStillHasArtistIdNotName() throws Exception {
+        mockMvc.perform(get("/api/albums/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.artistId").value(1))
+                .andExpect(jsonPath("$.artistName").doesNotExist());
+    }
+
+    // Artist is query infrastructure only: there is no public artist API.
+    @Test
+    void thereIsNoArtistApi() throws Exception {
+        mockMvc.perform(get("/api/artists"))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void postCreatesAlbum() throws Exception {
         mockMvc.perform(post("/api/albums")
