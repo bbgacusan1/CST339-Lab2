@@ -76,7 +76,11 @@ class SecurityAccessMatrixTests {
             "GET,    /api/albums/1,          401,",
             "POST,   /api/albums,            401,",
             "PUT,    /api/albums/1,          401,",
-            "DELETE, /api/albums/1,          401,"
+            "DELETE, /api/albums/1,          401,",
+            // Lab 6 query GETs: still /api/**, so still a 401 without credentials
+            "GET,    /api/albums?title=greatest,               401,",
+            "GET,    /api/albums/summaries,                    401,",
+            "GET,    /api/albums/summaries?artistName=ac/dc,   401,"
     })
     void anonymousAccess(String method, String path, int expectedStatus, String redirect) throws Exception {
         check(method, path, expectedStatus, redirect);
@@ -93,7 +97,13 @@ class SecurityAccessMatrixTests {
             "GET,    /api/albums/1,          200",
             "POST,   /api/albums,            403",
             "PUT,    /api/albums/1,          403",
-            "DELETE, /api/albums/1,          403"
+            "DELETE, /api/albums/1,          403",
+            // Lab 6 queries: USER may read them; writes stay ADMIN only
+            "GET,    /api/albums?page=0&size=20&sort=title,    200",
+            "GET,    /api/albums?title=greatest,               200",
+            "GET,    /api/albums/summaries,                    200",
+            "GET,    /api/albums/summaries?artistName=ac/dc,   200",
+            "POST,   /api/albums/summaries,                    403"
     })
     @WithMockUser(username = "matrix-user", roles = "USER")
     void userAccess(String method, String path, int expectedStatus) throws Exception {
@@ -112,7 +122,12 @@ class SecurityAccessMatrixTests {
             "POST,   /api/albums,            201",
             "PUT,    /api/albums/1,          200",
             // 404 means the request got past security and reached the controller (no such album)
-            "DELETE, /api/albums/999999,     404"
+            "DELETE, /api/albums/999999,     404",
+            // Lab 6 queries
+            "GET,    /api/albums/summaries,                    200",
+            "GET,    /api/albums/summaries?artistName=ac/dc,   200",
+            // 405: ADMIN gets past security, but the query endpoint has no POST (it is read-only)
+            "POST,   /api/albums/summaries,                    405"
     })
     @WithMockUser(username = "matrix-admin", roles = "ADMIN")
     void adminAccess(String method, String path, int expectedStatus) throws Exception {
