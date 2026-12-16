@@ -29,6 +29,13 @@ class AlbumService {
         return albums.map(AlbumDto::fromEntity);
     }
 
+        @Transactional(readOnly = true)
+    Page<AlbumSummary> findSummaries(Pageable pageable) {
+        log.debug("Finding album summaries page {} size {} sort {}",
+            pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
+        return albumRepository.findSummaries(pageable);
+    }
+    
     @Transactional(readOnly = true)
     AlbumDto findById(Integer id) {
         log.debug("Finding album {}", id);

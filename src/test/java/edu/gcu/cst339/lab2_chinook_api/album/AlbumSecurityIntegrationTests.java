@@ -81,6 +81,20 @@ class AlbumSecurityIntegrationTests {
                 .andExpect(status().isOk());
     }
 
+    // Lab 6: the summaries query is a GET under /api/**, so USER may call it and anonymous may not.
+    @Test
+    @WithMockUser(roles = "USER")
+    void userCanGetAlbumSummaries() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymousCannotGetAlbumSummaries() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries"))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     @WithMockUser(roles = "USER")
     void userCannotCreateAlbum() throws Exception {
