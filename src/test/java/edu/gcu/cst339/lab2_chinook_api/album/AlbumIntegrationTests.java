@@ -2,6 +2,7 @@ package edu.gcu.cst339.lab2_chinook_api.album;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.lessThan;
@@ -203,6 +204,54 @@ class AlbumIntegrationTests {
     void thereIsNoArtistApi() throws Exception {
         mockMvc.perform(get("/api/artists"))
                 .andExpect(status().isNotFound());
+    }
+
+    // ---- Album summaries: artist-name filter (Lab 6 Branch 4) ----
+
+    // Only AC/DC's albums, and the total is the match count, not the catalog.
+    @Test
+    void summariesFilterByArtistName() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "ac/dc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].artistName", everyItem(equalTo("AC/DC"))));
+    }
+
+    @Test
+    void summariesArtistFilterIsCaseInsensitive() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "IRON MAIDEN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", greaterThan(0)))
+                .andExpect(jsonPath("$.content[*].artistName", everyItem(equalTo("Iron Maiden"))));
+    }
+
+    // No match is an empty page, not a 404.
+    @Test
+    void summariesArtistFilterWithNoMatchReturnsEmptyPage() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "zzz-no-such-artist"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.empty").value(true));
+    }
+
+    // A filter with many matches still pages instead of dumping them.
+    @Test
+    void summariesArtistFilterStillPages() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "iron maiden").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(5))
+                .andExpect(jsonPath("$.totalElements", greaterThan(5)));
+    }
+
+    // artistName and title combine in the same query: AC/DC + "let" is only "Let There Be Rock".
+    @Test
+    void summariesCombineArtistAndTitleFilters() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "ac/dc").param("title", "let"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].albumId").value(4))
+                .andExpect(jsonPath("$.content[0].title").value("Let There Be Rock"));
     }
 
     @Test

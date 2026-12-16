@@ -86,17 +86,32 @@ class AlbumServiceTests {
     }
 
     // The service hands paging straight to the repository's join query and returns the records unchanged.
+    // No filters become "" so the single query matches every album.
     @Test
     void findSummariesUsesJoinQueryWithPageable() {
         Pageable pageable = PageRequest.of(0, 20, Sort.by("albumId"));
-        when(albumRepository.findSummaries(pageable))
+        when(albumRepository.findSummaries("", "", pageable))
                 .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC")), pageable, 347));
 
-        Page<AlbumSummary> result = albumService.findSummaries(pageable);
+        Page<AlbumSummary> result = albumService.findSummaries(null, null, pageable);
 
         assertThat(result.getContent().get(0).artistName()).isEqualTo("AC/DC");
         assertThat(result.getTotalElements()).isEqualTo(347);
-        verify(albumRepository).findSummaries(pageable);
+        verify(albumRepository).findSummaries("", "", pageable);
+    }
+
+    // Filters are trimmed and passed to the repository (the database filters, not Java);
+    // a blank title is treated as no filter.
+    @Test
+    void findSummariesTrimsArtistName() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(albumRepository.findSummaries("", "ac/dc", pageable))
+                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC")), pageable, 1));
+
+        Page<AlbumSummary> result = albumService.findSummaries("   ", "  ac/dc ", pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        verify(albumRepository).findSummaries("", "ac/dc", pageable);
     }
 
     @Test

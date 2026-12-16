@@ -40,7 +40,7 @@ class AlbumRepositoryTests {
     // The JPQL join, the count query and the Artist mapping all work against PostgreSQL.
     @Test
     void findSummariesJoinsArtistName() {
-        Page<AlbumSummary> page = albumRepository.findSummaries(PageRequest.of(0, 5, Sort.by("albumId")));
+        Page<AlbumSummary> page = albumRepository.findSummaries("", "", PageRequest.of(0, 5, Sort.by("albumId")));
 
         assertThat(page.getContent()).hasSize(5);
         assertThat(page.getTotalElements()).isEqualTo(albumRepository.count());
@@ -48,5 +48,15 @@ class AlbumRepositoryTests {
         assertThat(first.albumId()).isEqualTo(1);
         assertThat(first.title()).isEqualTo("For Those About To Rock We Salute You");
         assertThat(first.artistName()).isEqualTo("AC/DC");
+    }
+
+    // The artist-name filter runs in the join query, and the count query uses the same WHERE.
+    @Test
+    void findSummariesFiltersByArtistNameInDatabase() {
+        Page<AlbumSummary> page = albumRepository.findSummaries("", "ac/dc", PageRequest.of(0, 20, Sort.by("albumId")));
+
+        assertThat(page.getTotalElements()).isEqualTo(2);
+        assertThat(page.getContent()).extracting(AlbumSummary::artistName).containsOnly("AC/DC");
+        assertThat(page.getContent()).extracting(AlbumSummary::albumId).containsExactly(1, 4);
     }
 }
