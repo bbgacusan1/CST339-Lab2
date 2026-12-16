@@ -29,14 +29,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
- * REST API for CRUD operations on Chinook Albums
- * AlbumController
+ * REST API for CRUD operations on Chinook Albums AlbumController
  */
 @Tag(name = "Albums", description = "CRUD operations for Chinook albums")
 @RestController
 @RequestMapping("/api/albums")
 class AlbumController {
-    
+
     private final AlbumService albumService;
 
     AlbumController(AlbumService albumService) {
@@ -46,13 +45,16 @@ class AlbumController {
     /**
      * Returns one page of albums, optionally filtered by title.
      *
-     * @param title optional case-insensitive title fragment; blank or missing means no filter
-     * @param pageable page number, page size and sort, bound by Spring from the query string
-     * @return one page of matching albums plus paging metadata; totalElements is the match count
+     * @param title optional case-insensitive title fragment; blank or missing
+     * means no filter
+     * @param pageable page number, page size and sort, bound by Spring from the
+     * query string
+     * @return one page of matching albums plus paging metadata; totalElements
+     * is the match count
      */
     @Operation(
-        summary = "Get a page of albums",
-        description = "Paged album list with an optional title filter. title is a case-insensitive "
+            summary = "Get a page of albums",
+            description = "Paged album list with an optional title filter. title is a case-insensitive "
             + "'contains' match (e.g. greatest); without it every album is paged. "
             + "page is 0-based (default 0), size defaults to 20, sort must name an Album field: "
             + "title, albumId or artistId, optionally with ,asc or ,desc (e.g. title,desc). "
@@ -68,23 +70,36 @@ class AlbumController {
         return albumService.findAll(title, pageable);
     }
 
-        /**
-     * Returns one page of album summaries: album id, title and artist name from a join.
-     * This is a query message, not AlbumDto: it has artistName instead of artistId.
+    /**
+     * Returns one page of album summaries: album id, title and artist name from
+     * a join. This is a query message, not AlbumDto: it has artistName instead
+     * of artistId.
      *
-     * @param pageable page number, page size and sort (title or albumId), bound by Spring from the query string
+     * @param pageable page number, page size and sort (title or albumId), bound
+     * by Spring from the query string
      * @return one page of AlbumSummary records plus paging metadata
+     * @param artistName optional case-insensitive artist name fragment; blank
+     * or missing means no filter
+     * @param title optional case-insensitive title fragment; blank or missing
+     * means no filter
      */
     @Operation(
-        summary = "Get a page of album summaries",
-        description = "Read-only query that joins album to artist. Each row has albumId, title and artistName. "
+            summary = "Get a page of album summaries",
+            description = "Read-only query that joins album to artist. Each row has albumId, title and artistName. "
+            + "Optional filters (case-insensitive contains, combinable): artistName (e.g. ac/dc) and title. "
+            + "Filtering runs in the database query, so totalElements is the number of matching albums. "
             + "Paged like GET /api/albums: page is 0-based (default 0), size defaults to 20, "
             + "default sort is albumId; sort may name title or albumId (e.g. title,desc).")
-    @ApiResponse(responseCode = "200", description = "One page of album summaries with totalElements and paging metadata")
+    @ApiResponse(responseCode = "200", description = "One page of album summaries with totalElements and paging metadata (an empty page if nothing matches)")
     @ApiResponse(responseCode = "401", description = "Authentication required")
     @GetMapping("/summaries")
-    Page<AlbumSummary> getSummaries(@PageableDefault(size = 20, sort = "albumId", direction = ASC) Pageable pageable) {
-        return albumService.findSummaries(pageable);
+    Page<AlbumSummary> getSummaries(
+            @Parameter(description = "Optional case-insensitive artist name fragment, e.g. ac/dc")
+            @RequestParam(required = false) String artistName,
+            @Parameter(description = "Optional case-insensitive title fragment, e.g. rock")
+            @RequestParam(required = false) String title,
+            @PageableDefault(size = 20, sort = "albumId", direction = ASC) Pageable pageable) {
+        return albumService.findSummaries(title, artistName, pageable);
     }
 
     /**
@@ -92,7 +107,8 @@ class AlbumController {
      *
      * @param id the ID of the album
      * @return the album with the specified ID
-     * @throws AlbumNotFoundException if the album with the specified ID does not exist
+     * @throws AlbumNotFoundException if the album with the specified ID does
+     * not exist
      */
     @Operation(summary = "Get an album by ID")
     @ApiResponse(responseCode = "200", description = "Album found")
@@ -102,7 +118,7 @@ class AlbumController {
     AlbumDto getById(@PathVariable Integer id) {
         return albumService.findById(id);
     }
-    
+
     /**
      * Creates a new album.
      *
@@ -119,9 +135,9 @@ class AlbumController {
     ResponseEntity<AlbumDto> create(@RequestBody @Valid AlbumDto dto) {
         AlbumDto createdAlbum = albumService.create(dto);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(createdAlbum.albumId())
-            .toUri();
+                .path("/{id}")
+                .buildAndExpand(createdAlbum.albumId())
+                .toUri();
         return ResponseEntity.created(location).body(createdAlbum);
     }
 
@@ -131,7 +147,8 @@ class AlbumController {
      * @param id the ID of the album to update
      * @param dto the album data to update
      * @return the updated album
-     * @throws AlbumNotFoundException if the album with the specified ID does not exist
+     * @throws AlbumNotFoundException if the album with the specified ID does
+     * not exist
      */
     @Operation(summary = "Update an album", description = "The ID comes from the URL; any albumId in the body is ignored.")
     @ApiResponse(responseCode = "200", description = "Album updated")
@@ -150,7 +167,8 @@ class AlbumController {
      * Deletes a single album by its ID.
      *
      * @param id the ID of the album to delete
-     * @throws AlbumNotFoundException if the album with the specified ID does not exist
+     * @throws AlbumNotFoundException if the album with the specified ID does
+     * not exist
      */
     @Operation(summary = "Delete an album")
     @ApiResponse(responseCode = "204", description = "Album deleted")
@@ -170,6 +188,6 @@ class AlbumController {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<String> handleConflict(DataIntegrityViolationException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body("Request conflicts with existing data (foreign key constraint).");
+                .body("Request conflicts with existing data (foreign key constraint).");
     }
 }
