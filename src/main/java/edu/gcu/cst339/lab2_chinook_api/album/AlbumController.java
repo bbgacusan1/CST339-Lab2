@@ -1,11 +1,12 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
+import static org.springframework.data.domain.Sort.Direction.ASC;
+
 import java.net.URI;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import static org.springframework.data.domain.Sort.Direction.ASC;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -71,26 +72,27 @@ class AlbumController {
     }
 
     /**
-     * Returns one page of album summaries: album id, title and artist name from
-     * a join. This is a query message, not AlbumDto: it has artistName instead
-     * of artistId.
+     * Returns one page of album summaries: album id, title, artist name from a
+     * join, and track count from a COUNT over track. This is a query message,
+     * not AlbumDto: it has artistName instead of artistId.
      *
-     * @param pageable page number, page size and sort (title or albumId), bound
-     * by Spring from the query string
-     * @return one page of AlbumSummary records plus paging metadata
      * @param artistName optional case-insensitive artist name fragment; blank
      * or missing means no filter
      * @param title optional case-insensitive title fragment; blank or missing
      * means no filter
+     * @param pageable page number, page size and sort (title or albumId), bound
+     * by Spring from the query string
+     * @return one page of AlbumSummary records plus paging metadata
      */
     @Operation(
             summary = "Get a page of album summaries",
-            description = "Read-only query that joins album to artist. Each row has albumId, title and artistName. "
+            description = "Read-only query that joins album to artist and counts tracks per album. "
+            + "Each row has albumId, title, artistName and trackCount (0 for an album with no tracks). "
             + "Optional filters (case-insensitive contains, combinable): artistName (e.g. ac/dc) and title. "
             + "Filtering runs in the database query, so totalElements is the number of matching albums. "
             + "Paged like GET /api/albums: page is 0-based (default 0), size defaults to 20, "
             + "default sort is albumId; sort may name title or albumId (e.g. title,desc).")
-    @ApiResponse(responseCode = "200", description = "One page of album summaries with totalElements and paging metadata (an empty page if nothing matches)")
+    @ApiResponse(responseCode = "200", description = "One page of album summaries (one row per album, with trackCount) plus paging metadata (an empty page if nothing matches)")
     @ApiResponse(responseCode = "401", description = "Authentication required")
     @GetMapping("/summaries")
     Page<AlbumSummary> getSummaries(

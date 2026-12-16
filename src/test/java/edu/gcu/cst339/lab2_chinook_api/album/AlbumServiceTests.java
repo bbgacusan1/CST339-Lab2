@@ -91,7 +91,7 @@ class AlbumServiceTests {
     void findSummariesUsesJoinQueryWithPageable() {
         Pageable pageable = PageRequest.of(0, 20, Sort.by("albumId"));
         when(albumRepository.findSummaries("", "", pageable))
-                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC")), pageable, 347));
+                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC", 10L)), pageable, 347));
 
         Page<AlbumSummary> result = albumService.findSummaries(null, null, pageable);
 
@@ -106,7 +106,7 @@ class AlbumServiceTests {
     void findSummariesTrimsArtistName() {
         Pageable pageable = PageRequest.of(0, 20);
         when(albumRepository.findSummaries("", "ac/dc", pageable))
-                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC")), pageable, 1));
+                .thenReturn(new PageImpl<>(List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC", 10L)), pageable, 1));
 
         Page<AlbumSummary> result = albumService.findSummaries("   ", "  ac/dc ", pageable);
 

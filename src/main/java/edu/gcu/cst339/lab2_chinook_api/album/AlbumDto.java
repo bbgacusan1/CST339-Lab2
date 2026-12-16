@@ -13,7 +13,7 @@ public record AlbumDto(
 
     @NotNull
     Integer artistId) {
-        
+
     static AlbumDto fromEntity(Album album) {
         return new AlbumDto(
             album.getAlbumId(),
