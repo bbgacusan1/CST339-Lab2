@@ -23,6 +23,9 @@ class Track {
     @Column(name = "album_id")
     private Integer albumId;
 
+    @Column(name = "milliseconds")
+    private Integer milliseconds;
+
     protected Track() {}
 
     Integer getTrackId() {
@@ -31,5 +34,9 @@ class Track {
 
     Integer getAlbumId() {
         return albumId;
+    }
+
+    Integer getMilliseconds() {
+        return milliseconds;
     }
 }

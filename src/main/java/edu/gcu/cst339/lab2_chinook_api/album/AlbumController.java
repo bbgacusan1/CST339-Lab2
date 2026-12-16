@@ -1,12 +1,11 @@
 package edu.gcu.cst339.lab2_chinook_api.album;
 
-import static org.springframework.data.domain.Sort.Direction.ASC;
-
 import java.net.URI;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -87,7 +86,7 @@ class AlbumController {
     @Operation(
             summary = "Get a page of album summaries",
             description = "Read-only query that joins album to artist and counts tracks per album. "
-            + "Each row has albumId, title, artistName and trackCount (0 for an album with no tracks). "
+            + "Each row has albumId, title, artistName, trackCount and totalMilliseconds (both 0 for an album with no tracks). "
             + "Optional filters (case-insensitive contains, combinable): artistName (e.g. ac/dc) and title. "
             + "Filtering runs in the database query, so totalElements is the number of matching albums. "
             + "Paged like GET /api/albums: page is 0-based (default 0), size defaults to 20, "

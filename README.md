@@ -120,7 +120,7 @@ The response is a Spring Data page. `content` holds the albums; `totalElements` 
 
 ### Album summaries: `GET /api/albums/summaries` (Lab 6)
 
-A read-only query that returns one row per album with the artist name (joined from `artist`) and the number of tracks (counted from `track`). All parameters are optional.
+A read-only query that returns one row per album with the artist name (joined from `artist`), the number of tracks (counted from `track`) and the total playing time in milliseconds (summed from `track`, Honors). All parameters are optional.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -150,7 +150,8 @@ Examples:
 }
 ```
 
-- `trackCount` is `0` for an album with no tracks (the query uses a `LEFT JOIN`).
+- Each row also has `totalMilliseconds` (Honors), left out of the sample above: the sum of the album's track lengths, from `SUM(milliseconds)` in the same grouped query. Divide by 60000 for minutes.
+- `trackCount` and `totalMilliseconds` are `0` for an album with no tracks (the query uses a `LEFT JOIN`).
 - `totalElements` counts albums, not tracks, and is the number of matches when a filter is used.
 - Filtering, the join and the count all run in one database query per page (`AlbumRepository.findSummaries`).
 - Artist and track are mapped only for this query. There is no `/api/artists` or `/api/tracks`.
@@ -161,9 +162,9 @@ Examples:
 |---|---|---|
 | `Album` (entity) | Persistence, matches the `album` table | Never returned as JSON |
 | `AlbumDto` (record) | Create, update, get by id, the paged list | `albumId`, `title`, `artistId` |
-| `AlbumSummary` (record) | The summaries query (join and aggregate) | `albumId`, `title`, `artistName`, `trackCount` |
+| `AlbumSummary` (record) | The summaries query (join and aggregates) | `albumId`, `title`, `artistName`, `trackCount`, `totalMilliseconds` |
 
-POST and PUT keep sending `artistId`, so `artistName` and `trackCount` live only on the query record.
+POST and PUT keep sending `artistId`, so `artistName`, `trackCount` and `totalMilliseconds` live only on the query record.
 
 ## Environment variables
 
@@ -196,7 +197,7 @@ App login accounts (the `users` table, for example `admin`) are not the database
 .\mvnw.cmd test
 ```
 
-**190 tests, 0 failures.** Most tests connect to the configured database, so `DB_PASSWORD` must be set. Integration tests run in a transaction that is rolled back.
+**191 tests, 0 failures.** Most tests connect to the configured database, so `DB_PASSWORD` must be set. Integration tests run in a transaction that is rolled back.
 
 | Test class | Covers |
 |---|---|
@@ -254,6 +255,7 @@ Render terminates HTTPS at its proxy. `server.forward-headers-strategy=framework
 | 5 | `feature/lab6-pr05-track-count` | [#37](https://github.com/bbgacusan1/CST339-Lab2/pull/37) Add track count to album summaries |
 | 6 | `feature/lab6-pr06-query-tests` | [#38](https://github.com/bbgacusan1/CST339-Lab2/pull/38) Prove queries and keep Lab 5 security |
 | 7 | `feature/lab6-pr07-document-queries` | [#39](https://github.com/bbgacusan1/CST339-Lab2/pull/39) Document the query API and require login for Swagger |
+| Honors | `feature/lab6-honors-total-duration` | [#40](https://github.com/bbgacusan1/CST339-Lab2/pull/40) Total duration on album summaries |
 
 ## AI references
 

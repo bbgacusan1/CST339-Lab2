@@ -262,7 +262,8 @@ class AlbumIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].albumId").value(1))
                 .andExpect(jsonPath("$.content[0].artistName").value("AC/DC"))
-                .andExpect(jsonPath("$.content[0].trackCount").value(10));
+                .andExpect(jsonPath("$.content[0].trackCount").value(10))
+                .andExpect(jsonPath("$.content[0].totalMilliseconds", greaterThan(0)));
     }
 
     // Album grain: AC/DC is 2 rows (one per album with its count), not 18 rows (one per track).
@@ -284,7 +285,8 @@ class AlbumIntegrationTests {
         mockMvc.perform(get("/api/albums/summaries").param("title", "Zero Track Test Album"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].trackCount").value(0));
+                .andExpect(jsonPath("$.content[0].trackCount").value(0))
+                .andExpect(jsonPath("$.content[0].totalMilliseconds").value(0));
     }
 
     // Track is query infrastructure only: there is no public track API.

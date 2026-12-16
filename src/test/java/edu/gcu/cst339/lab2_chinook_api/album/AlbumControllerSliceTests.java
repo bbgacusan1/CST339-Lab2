@@ -115,13 +115,14 @@ class AlbumControllerSliceTests {
     void summariesJsonHasArtistNameAndTrackCount() throws Exception {
         Pageable pageable = PageRequest.of(0, 20);
         when(albumService.findSummaries(any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(
-                List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC", 10L)), pageable, 347));
+                List.of(new AlbumSummary(1, "For Those About To Rock We Salute You", "AC/DC", 10L, 2400000L)), pageable, 347));
 
         mockMvc.perform(get("/api/albums/summaries").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].albumId").value(1))
                 .andExpect(jsonPath("$.content[0].artistName").value("AC/DC"))
                 .andExpect(jsonPath("$.content[0].trackCount").value(10))
+                .andExpect(jsonPath("$.content[0].totalMilliseconds").value(2400000))
                 .andExpect(jsonPath("$.content[0].artistId").doesNotExist())
                 .andExpect(jsonPath("$.totalElements").value(347));
     }

@@ -69,6 +69,7 @@ class OpenApiDocsIntegrationTests {
                         hasItems("artistName", "title")))
                 .andExpect(jsonPath("$.components.schemas.AlbumSummary.properties", hasKey("artistName")))
                 .andExpect(jsonPath("$.components.schemas.AlbumSummary.properties", hasKey("trackCount")))
+                .andExpect(jsonPath("$.components.schemas.AlbumSummary.properties", hasKey("totalMilliseconds")))
                 .andExpect(jsonPath("$.paths", not(hasKey("/api/artists"))))
                 .andExpect(jsonPath("$.paths", not(hasKey("/api/tracks"))));
     }

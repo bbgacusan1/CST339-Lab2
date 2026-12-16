@@ -88,5 +88,19 @@ class AlbumRepositoryTests {
 
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(page.getContent().get(0).trackCount()).isZero();
+        assertThat(page.getContent().get(0).totalMilliseconds()).isZero();
+    }
+
+    // Honors: totalMilliseconds equals a plain SQL SUM for that album_id, still one row per album.
+    @Test
+    void findSummariesTotalMillisecondsMatchesDatabase() {
+        Long expected = jdbcTemplate.queryForObject(
+                "SELECT SUM(milliseconds) FROM track WHERE album_id = ?", Long.class, 1);
+
+        AlbumSummary first = albumRepository.findSummaries("", "", PageRequest.of(0, 1, Sort.by("albumId")))
+                .getContent().get(0);
+
+        assertThat(first.albumId()).isEqualTo(1);
+        assertThat(first.totalMilliseconds()).isEqualTo(expected).isPositive();
     }
 }
