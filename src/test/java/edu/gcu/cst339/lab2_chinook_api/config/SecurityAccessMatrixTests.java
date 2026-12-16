@@ -62,15 +62,17 @@ class SecurityAccessMatrixTests {
 
     @ParameterizedTest(name = "anonymous {0} {1} -> {2}")
     @CsvSource({
-            // Public pages and docs
+            // Public pages
             "GET,    /,                      200,",
             "GET,    /login,                 200,",
             "GET,    /register,              200,",
-            "GET,    /swagger-ui.html,       302, /swagger-ui/index.html",
-            "GET,    /v3/api-docs,           200,",
             // Pages that need login: redirect to the login form
             "GET,    /change-password,       302, /login",
             "GET,    /admin/users,           302, /login",
+            // Swagger UI and the OpenAPI document require sign-in (Lab 5 policy):
+            // the browser page redirects to /login, the JSON document answers 401
+            "GET,    /swagger-ui.html,       302, /login",
+            "GET,    /v3/api-docs,           401,",
             // REST API: 401 Basic challenge for every method
             "GET,    /api/albums,            401,",
             "GET,    /api/albums/1,          401,",
@@ -90,6 +92,9 @@ class SecurityAccessMatrixTests {
     @CsvSource({
             "GET,    /,                      200",
             "GET,    /change-password,       200",
+            // Swagger: signed-in users may read the docs (302 is springdoc's redirect to its index page)
+            "GET,    /swagger-ui.html,       302",
+            "GET,    /v3/api-docs,           200",
             // Admin pages are ADMIN only
             "GET,    /admin/users,           403",
             // REST API: read only
@@ -115,6 +120,8 @@ class SecurityAccessMatrixTests {
     @CsvSource({
             "GET,    /,                      200",
             "GET,    /change-password,       200",
+            "GET,    /swagger-ui.html,       302",
+            "GET,    /v3/api-docs,           200",
             "GET,    /admin/users,           200",
             // REST API: full CRUD
             "GET,    /api/albums,            200",

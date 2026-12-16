@@ -23,7 +23,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/register").permitAll()
                 .requestMatchers("/login").permitAll()
-                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Swagger UI and the OpenAPI document: signed-in USER or ADMIN only (Lab 5 policy)
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").hasAnyRole("USER", "ADMIN")
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/webjars/**", "/favicon.ico").permitAll()
                 .requestMatchers("/error").permitAll()
                 // Admin pages: ADMIN only (a logged-in USER gets 403). Must come before anyRequest().
