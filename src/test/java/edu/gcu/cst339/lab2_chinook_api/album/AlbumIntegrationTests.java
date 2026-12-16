@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @WithMockUser(roles = "ADMIN")
 class AlbumIntegrationTests {
-    
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -252,6 +252,46 @@ class AlbumIntegrationTests {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].albumId").value(4))
                 .andExpect(jsonPath("$.content[0].title").value("Let There Be Rock"));
+    }
+
+    // ---- Album summaries: track count aggregate (Lab 6 Branch 5) ----
+
+    @Test
+    void summariesIncludeTrackCount() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].albumId").value(1))
+                .andExpect(jsonPath("$.content[0].artistName").value("AC/DC"))
+                .andExpect(jsonPath("$.content[0].trackCount").value(10));
+    }
+
+    // Album grain: AC/DC is 2 rows (one per album with its count), not 18 rows (one per track).
+    @Test
+    void summariesStayAtAlbumGrain() throws Exception {
+        mockMvc.perform(get("/api/albums/summaries").param("artistName", "ac/dc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].trackCount").value(10))
+                .andExpect(jsonPath("$.content[1].trackCount").value(8));
+    }
+
+    // LEFT JOIN: an album with no tracks still appears, with trackCount 0. The test transaction rolls it back.
+    @Test
+    void summaryForAlbumWithNoTracksShowsZero() throws Exception {
+        albumRepository.saveAndFlush(new Album("Zero Track Test Album", 1));
+
+        mockMvc.perform(get("/api/albums/summaries").param("title", "Zero Track Test Album"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].trackCount").value(0));
+    }
+
+    // Track is query infrastructure only: there is no public track API.
+    @Test
+    void thereIsNoTrackApi() throws Exception {
+        mockMvc.perform(get("/api/tracks"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

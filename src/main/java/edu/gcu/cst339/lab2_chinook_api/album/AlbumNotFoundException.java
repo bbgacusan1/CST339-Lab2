@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 @ResponseStatus(HttpStatus.NOT_FOUND)
 class AlbumNotFoundException extends RuntimeException {
-    
+
     AlbumNotFoundException(Integer id) {
         super("Album not found with ID: " + id);
     }

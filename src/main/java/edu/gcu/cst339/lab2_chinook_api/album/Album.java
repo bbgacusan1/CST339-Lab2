@@ -19,12 +19,12 @@ class Album {
     private Integer artistId;
 
     protected Album() {}
-    
+
     Album(String title, Integer artistId) {
         this.title = title;
         this.artistId = artistId;
     }
-    
+
     Integer getAlbumId() {
         return albumId;
     }
